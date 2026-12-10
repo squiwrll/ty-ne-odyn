@@ -1,0 +1,487 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Бот «Ты не один»: прототип</title>
+<meta name="description" content="Прототип бота сервиса «Ты не один» для MAX и Telegram: подбор игры, запись, оплата 800 ₽, напоминание и отзыв после игры.">
+<meta name="theme-color" content="#0d0d0d">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Бот «Ты не один»: прототип для MAX и Telegram">
+<meta property="og:description" content="Подбор игры кнопками, запись и оплата, напоминание за 3 часа. Всё кликается.">
+<meta property="og:image" content="https://ty-ne-odyn.vercel.app/share.jpg">
+<meta property="og:url" content="https://ty-ne-odyn.vercel.app/bot">
+<meta property="og:locale" content="ru_RU">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://ty-ne-odyn.vercel.app/bot">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230d0d0d'/%3E%3Ccircle cx='16' cy='16' r='10' fill='none' stroke='%23fff' stroke-width='4'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%23c8102e'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/fonts/fonts.css">
+<style>
+:root{
+  --bg:#0d0d0d; --surface:#171717; --card:#1c1c1c; --card2:#262626; --ink:#f4f4f2; --muted:#a9a9a4; --line:rgba(244,244,242,.1);
+  --red:#c8102e; --red-hi:#e01b3c; --red-text:#ff5266;
+  --f:"Onest",system-ui,sans-serif; --m:"JetBrains Mono",ui-monospace,monospace; --ease:cubic-bezier(.22,1,.36,1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font:400 16px/1.45 var(--f);color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit;background:none;border:0}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--red-text);outline-offset:2px;border-radius:8px}
+.page{min-height:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:64px;align-items:center;max-width:1180px;margin:0 auto;padding:48px 40px}
+.brand{color:inherit;text-decoration:none;width:max-content;font-weight:600;font-size:18px;margin-bottom:28px;display:flex;align-items:center}
+.mark{display:inline-block;width:22px;height:22px;border-radius:50%;border:3px solid #fff;box-shadow:inset 0 0 0 3px var(--bg),inset 0 0 0 7px var(--red);vertical-align:-4px;margin-right:10px;flex:none}
+.intro h1{font:500 56px/1.02 var(--f);letter-spacing:-.04em}
+.intro p{margin-top:20px;font-size:18px;color:var(--muted);max-width:46ch}
+.intro .note{margin-top:14px;font-size:14px;max-width:52ch}
+.intro h2{font:500 14px var(--f);color:var(--muted);margin-top:32px}
+.jump{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.jump button,.plat button{height:40px;padding:0 14px;border-radius:999px;font-size:14px;font-weight:500;box-shadow:inset 0 0 0 1px var(--line);color:var(--muted);transition:background .2s,color .2s}
+.jump button:hover,.plat button:hover{color:var(--ink);background:rgba(244,244,242,.05)}
+.jump button[aria-current="true"],.plat button[aria-pressed="true"]{background:var(--red);color:#fff;box-shadow:none}
+.plat{display:flex;gap:8px;margin-top:12px}
+.links{display:flex;gap:20px;margin-top:28px;font-size:14px}
+.links a{color:var(--muted);text-decoration:none;border-bottom:1px solid var(--line);padding-bottom:2px}
+.links a:hover{color:var(--ink)}
+
+/* phone */
+.phone{position:relative;width:390px;height:844px;border-radius:52px;background:var(--bg);box-shadow:0 0 0 10px #1a1a1a,0 0 0 11px #2e2e2e,0 50px 100px -30px rgba(0,0,0,.8);overflow:hidden;display:flex;flex-direction:column}
+.status{flex:none;height:50px;display:flex;justify-content:space-between;align-items:center;padding:6px 30px 0;font:600 15px var(--f)}
+.status .icons{display:flex;gap:6px;align-items:center}
+.island{position:absolute;top:11px;left:50%;transform:translateX(-50%);width:120px;height:34px;border-radius:20px;background:#000;z-index:21}
+.head{flex:none;display:flex;align-items:center;gap:12px;padding:8px 16px 12px;border-bottom:1px solid var(--line);background:rgba(13,13,13,.96)}
+.head .back{width:32px;height:32px;display:grid;place-items:center;color:var(--muted)}
+.ava{width:42px;height:42px;border-radius:50%;background:#1f1f1f;display:grid;place-items:center;flex:none}
+.ava .mark{margin:0;width:22px;height:22px}
+.head b{display:block;font-size:16px;font-weight:600;line-height:1.2}
+.head small{display:block;font-size:13px;color:var(--muted)}
+.head .dots{margin-left:auto;width:32px;height:32px;display:grid;place-items:center;color:var(--muted)}
+
+.chat{flex:1;overflow-y:auto;overflow-x:hidden;padding:16px 12px 12px;display:flex;flex-direction:column;gap:8px;scrollbar-width:none;scroll-behavior:smooth;
+  background:radial-gradient(120% 60% at 50% 0%,rgba(200,16,46,.07),transparent 60%),var(--bg)}
+.chat::-webkit-scrollbar{display:none}
+.chat>*{flex:none}
+.msg{max-width:84%;padding:10px 13px;border-radius:18px;font-size:15px;line-height:1.42;animation:pop .35s var(--ease) both;white-space:pre-line}
+.msg.bot{align-self:flex-start;background:var(--card);border-bottom-left-radius:6px}
+.msg.me{align-self:flex-end;background:var(--red);color:#fff;border-bottom-right-radius:6px}
+.msg time{display:block;text-align:right;font-size:11px;color:rgba(244,244,242,.45);margin-top:2px}
+.msg.me time{color:rgba(255,255,255,.7)}
+.msg b{font-weight:600}
+@keyframes pop{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
+.typing{align-self:flex-start;background:var(--card);border-radius:18px;border-bottom-left-radius:6px;padding:14px 16px;display:flex;gap:5px}
+.typing i{width:7px;height:7px;border-radius:50%;background:var(--muted);animation:blink 1s infinite}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes blink{0%,80%,100%{opacity:.25}40%{opacity:1}}
+.kb{align-self:flex-start;width:84%;display:grid;grid-template-columns:1fr 1fr;gap:6px;animation:pop .35s var(--ease) both}
+.kb.one{grid-template-columns:1fr}
+.kb button{min-height:42px;padding:8px 10px;border-radius:12px;background:var(--card2);font-size:14px;font-weight:500;line-height:1.25;transition:background .2s,transform .15s var(--ease)}
+.kb button.wide{grid-column:1/-1}
+.kb button.pri{background:var(--red);color:#fff}
+.kb button:hover:not(:disabled){background:#303030}
+.kb button.pri:hover:not(:disabled){background:var(--red-hi)}
+.kb button:active:not(:disabled){transform:scale(.97)}
+.kb button:disabled{opacity:.38;cursor:default}
+.kb button.picked{opacity:1;box-shadow:inset 0 0 0 2px var(--red-text)}
+.day{align-self:center;font-size:12px;font-weight:500;color:var(--muted);background:rgba(244,244,242,.06);padding:5px 12px;border-radius:999px;margin:8px 0;animation:pop .35s var(--ease) both}
+.skip{align-self:center;margin:6px 0 2px;height:38px;padding:0 16px;border-radius:999px;box-shadow:inset 0 0 0 1px rgba(255,82,102,.5);color:var(--red-text);font-size:14px;font-weight:500;animation:pop .35s var(--ease) both}
+.skip:hover{background:rgba(200,16,46,.12)}
+.skip:disabled{opacity:.35;cursor:default}
+/* game card in chat */
+.gcard{align-self:flex-start;width:84%;border-radius:18px;border-bottom-left-radius:6px;background:var(--card);overflow:hidden;animation:pop .35s var(--ease) both}
+.gcard .band{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:#232323;font-size:13px;font-weight:600}
+.gcard .band .left{color:var(--red-text)}
+.gcard .in{padding:12px 14px}
+.gcard .in b{display:block;font-size:16px;font-weight:600}
+.gcard .in small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+.gcard .tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.tag{font-size:12px;font-weight:600;padding:4px 9px;border-radius:999px;background:rgba(244,244,242,.07)}
+.tag.hot{background:rgba(200,16,46,.22);color:var(--red-text)}
+.seats{display:flex;gap:3px;margin-top:12px}
+.seats i{flex:1;height:6px;border-radius:3px;background:rgba(244,244,242,.85)}
+.seats i.f{background:rgba(244,244,242,.14)}
+.seats i.me{background:var(--red)}
+.gcard .foot{display:flex;justify-content:space-between;margin-top:10px;font-size:13px;color:var(--muted)}
+.gcard .foot b{display:inline;font-size:15px;color:var(--ink)}
+.ok{display:flex;align-items:center;gap:8px;font-weight:600}
+.ok i{width:22px;height:22px;border-radius:50%;background:var(--red);display:grid;place-items:center;flex:none}
+/* composer */
+.bar{flex:none;display:flex;align-items:center;gap:8px;padding:8px 10px 26px;border-top:1px solid var(--line);background:rgba(13,13,13,.98)}
+.menu{height:38px;padding:0 12px;border-radius:12px;background:var(--card2);font-size:14px;font-weight:600;display:flex;align-items:center;gap:6px}
+.bar form{flex:1;display:flex;gap:8px}
+.bar input{flex:1;min-width:0;height:38px;padding:0 14px;border-radius:999px;background:var(--card);font-size:15px}
+.bar input::placeholder{color:var(--muted)}
+.send{width:38px;height:38px;border-radius:50%;background:var(--red);display:grid;place-items:center;flex:none}
+.cmds{position:absolute;left:10px;right:10px;bottom:74px;z-index:30;border-radius:18px;background:var(--surface);box-shadow:0 20px 40px -10px rgba(0,0,0,.7),inset 0 0 0 1px var(--line);padding:6px;transform:translateY(12px);opacity:0;pointer-events:none;transition:transform .3s var(--ease),opacity .2s}
+.cmds.on{transform:none;opacity:1;pointer-events:auto}
+.cmds button{display:flex;gap:12px;width:100%;text-align:left;padding:11px 12px;border-radius:12px;font-size:15px}
+.cmds button:hover{background:var(--card2)}
+.cmds code{font:500 14px var(--m);color:var(--red-text);min-width:64px}
+/* start overlay */
+.hello{position:absolute;left:0;right:0;top:120px;bottom:90px;display:grid;place-items:center;text-align:center;padding:24px;z-index:5;transition:opacity .3s}
+.hello.off{opacity:0;pointer-events:none}
+.hello .ava{width:84px;height:84px;margin:0 auto}
+.hello .ava .mark{width:40px;height:40px;border-width:5px;box-shadow:inset 0 0 0 5px #1f1f1f,inset 0 0 0 12px var(--red)}
+.hello h3{font:600 24px/1.15 var(--f);letter-spacing:-.02em;margin-top:16px}
+.hello p{color:var(--muted);font-size:15px;margin-top:8px;max-width:30ch;margin-inline:auto}
+.hello ul{list-style:none;margin:18px auto 0;display:grid;gap:8px;text-align:left;font-size:14px;max-width:290px}
+.hello li{display:flex;gap:10px;align-items:flex-start}
+.hello li i{width:20px;height:20px;border-radius:50%;background:rgba(200,16,46,.2);color:var(--red-text);font:700 11px var(--f);font-style:normal;display:grid;place-items:center;flex:none;margin-top:1px}
+.start{margin-top:22px;width:100%;max-width:290px;height:52px;border-radius:16px;background:var(--red);color:#fff;font-weight:600;font-size:16px;transition:background .2s,transform .15s var(--ease)}
+.start:hover{background:var(--red-hi)}
+.start:active{transform:scale(.97)}
+/* pay sheet */
+.veil{position:absolute;inset:0;background:rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:opacity .3s;z-index:40}
+.veil.on{opacity:1;pointer-events:auto}
+.sheet{position:absolute;left:0;right:0;bottom:0;z-index:41;border-radius:28px 28px 0 0;background:var(--surface);padding:10px 20px 30px;transform:translateY(105%);transition:transform .45s var(--ease)}
+.sheet.on{transform:none}
+.grab{width:40px;height:5px;border-radius:3px;background:rgba(244,244,242,.25);margin:0 auto 14px}
+.sheet .url{display:flex;align-items:center;gap:6px;justify-content:center;font-size:12px;color:var(--muted);margin-bottom:12px}
+.sheet h3{font:600 22px var(--f);letter-spacing:-.02em}
+.sheet .sub{color:var(--muted);font-size:14px;margin-top:2px}
+.pay{display:grid;gap:8px;margin-top:16px}
+.pm{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:13px 14px;border-radius:16px;background:var(--card);box-shadow:inset 0 0 0 1px transparent;transition:box-shadow .2s,background .2s}
+.pm[aria-pressed="true"]{box-shadow:inset 0 0 0 2px var(--red);background:rgba(200,16,46,.1)}
+.pm .ic{width:40px;height:40px;border-radius:12px;background:var(--card2);display:grid;place-items:center;font:700 12px var(--f);flex:none}
+.pm b{display:block;font-size:15px;font-weight:500}.pm small{color:var(--muted);font-size:13px}
+.pm .r{margin-left:auto;width:20px;height:20px;border-radius:50%;box-shadow:inset 0 0 0 2px rgba(244,244,242,.3)}
+.pm[aria-pressed="true"] .r{box-shadow:inset 0 0 0 6px var(--red)}
+.paybtn{width:100%;height:54px;border-radius:16px;background:var(--red);color:#fff;font-weight:600;font-size:16px;margin-top:16px;display:grid;place-items:center;transition:background .2s}
+.paybtn:hover{background:var(--red-hi)}
+.spin{width:22px;height:22px;border-radius:50%;border:3px solid rgba(255,255,255,.35);border-top-color:#fff;animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.fine{font-size:12px;color:var(--muted);text-align:center;margin-top:10px}
+.toast{position:absolute;left:50%;bottom:96px;z-index:50;transform:translate(-50%,20px);opacity:0;pointer-events:none;background:#fff;color:#0d0d0d;font-size:14px;font-weight:500;padding:10px 16px;border-radius:999px;transition:opacity .25s,transform .3s var(--ease);white-space:nowrap}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+@media (max-width:900px){
+  .page{grid-template-columns:1fr;padding:0;gap:0}
+  .intro{display:none}
+  .phone{width:100vw;height:100svh;border-radius:0;box-shadow:none}
+  .status,.island{display:none}
+  .head{padding-top:max(env(safe-area-inset-top),12px)}
+  .bar{padding-bottom:max(env(safe-area-inset-bottom),12px)}
+  .hello{top:80px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}.chat{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="page">
+  <section class="intro" aria-labelledby="h">
+    <a class="brand" href="/"><span class="mark" aria-hidden="true"></span>Ты не один</a>
+    <h1 id="h">Бот: запись и напоминания в мессенджере</h1>
+    <p>Подбирает игру кнопками за минуту, ведёт на оплату на сайте, подтверждает место и напоминает об игре за 3 часа. После игры спрашивает, как всё прошло, и предлагает следующую.</p>
+    <p class="note">Прототип: сценарий одинаковый для MAX и Telegram. Оплата ненастоящая, игры, площадки и люди — пример.</p>
+    <h2>Мессенджер</h2>
+    <div class="plat" role="group" aria-label="Мессенджер">
+      <button type="button" data-plat="MAX" aria-pressed="true">MAX</button>
+      <button type="button" data-plat="Telegram" aria-pressed="false">Telegram</button>
+    </div>
+    <h2>Перейти к шагу</h2>
+    <div class="jump" role="group" aria-label="Шаги сценария">
+      <button type="button" data-jump="start" aria-current="true">Старт</button>
+      <button type="button" data-jump="level">Подбор уровня</button>
+      <button type="button" data-jump="games">Выбор игры</button>
+      <button type="button" data-jump="pay">Оплата</button>
+      <button type="button" data-jump="remind">Напоминание</button>
+      <button type="button" data-jump="after">После игры</button>
+    </div>
+    <div class="links"><a href="/">Сайт</a><a href="/app">Приложение</a></div>
+  </section>
+
+  <div class="phone" id="phone" role="region" aria-label="Чат с ботом">
+    <div class="island" aria-hidden="true"></div>
+    <div class="status" aria-hidden="true"><span>18:42</span><span class="icons"><svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1" fill="#fff"/><rect x="5" y="5" width="3" height="7" rx="1" fill="#fff"/><rect x="10" y="2" width="3" height="10" rx="1" fill="#fff"/><rect x="15" y="0" width="3" height="12" rx="1" fill="#fff"/></svg><svg width="26" height="12" viewBox="0 0 26 12"><rect x=".5" y=".5" width="22" height="11" rx="3" fill="none" stroke="#fff" opacity=".5"/><rect x="2" y="2" width="15" height="8" rx="2" fill="#fff"/><rect x="24" y="4" width="2" height="4" rx="1" fill="#fff" opacity=".5"/></svg></span></div>
+    <div class="head">
+      <a class="back" href="/" aria-label="На сайт"><svg width="12" height="20" viewBox="0 0 12 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2 2 10l8 8"/></svg></a>
+      <span class="ava" aria-hidden="true"><span class="mark"></span></span>
+      <div><b>Ты не один</b><small id="sub">бот в MAX</small></div>
+      <button class="dots" type="button" id="restart" aria-label="Начать заново"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></button>
+    </div>
+    <div class="chat" id="chat" aria-live="polite"></div>
+    <div class="hello" id="hello">
+      <div>
+        <span class="ava" aria-hidden="true"><span class="mark"></span></span>
+        <h3>Ты не один</h3>
+        <p>Футбол и волейбол в Москве без своей команды. Можно прийти одному.</p>
+        <ul>
+          <li><i>1</i>Подберу игру рядом с метро под твой уровень</li>
+          <li><i>2</i>Запишу и закреплю место после оплаты</li>
+          <li><i>3</i>Напомню об игре за 3 часа</li>
+        </ul>
+        <button class="start" type="button" id="start">Начать</button>
+      </div>
+    </div>
+    <div class="cmds" id="cmds" role="menu" aria-label="Команды бота">
+      <button type="button" role="menuitem" data-cmd="/games"><code>/games</code>Игры рядом</button>
+      <button type="button" role="menuitem" data-cmd="/my"><code>/my</code>Мои игры</button>
+      <button type="button" role="menuitem" data-cmd="/help"><code>/help</code>Как это работает</button>
+      <button type="button" role="menuitem" data-cmd="/start"><code>/start</code>Начать заново</button>
+    </div>
+    <div class="bar">
+      <button class="menu" type="button" id="menu" aria-expanded="false" aria-controls="cmds"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 3h10M2 7h10M2 11h10"/></svg>Меню</button>
+      <form id="form"><input id="inp" type="text" placeholder="Сообщение" aria-label="Сообщение боту" autocomplete="off"><button class="send" type="submit" aria-label="Отправить"><svg width="16" height="16" viewBox="0 0 16 16" fill="#fff"><path d="M1.5 1.6 15 8 1.5 14.4l1.8-5.6L10 8 3.3 7.2z"/></svg></button></form>
+    </div>
+    <div class="veil" id="veil"></div>
+    <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="pay-h">
+      <div class="grab"></div>
+      <div class="url"><svg width="10" height="12" viewBox="0 0 10 12" fill="currentColor"><path d="M2 5V3.5a3 3 0 0 1 6 0V5h.5A1.5 1.5 0 0 1 10 6.5v4A1.5 1.5 0 0 1 8.5 12h-7A1.5 1.5 0 0 1 0 10.5v-4A1.5 1.5 0 0 1 1.5 5zm1.3 0h3.4V3.5a1.7 1.7 0 0 0-3.4 0z"/></svg>ty-ne-odyn.vercel.app · оплата</div>
+      <h3 id="pay-h">Оплата игры</h3>
+      <p class="sub" id="pay-sub">Футбол 6 на 6 · чт 21:00 · Манеж у м. Таганская</p>
+      <div class="pay" role="group" aria-label="Способ оплаты">
+        <button class="pm" type="button" aria-pressed="true"><span class="ic">СБП</span><span><b>СБП</b><small>через приложение банка</small></span><span class="r"></span></button>
+        <button class="pm" type="button" aria-pressed="false"><span class="ic">••••</span><span><b>Карта</b><small>Мир, Visa, Mastercard</small></span><span class="r"></span></button>
+        <button class="pm" type="button" aria-pressed="false"><span class="ic">×4</span><span><b>Абонемент «Играю 4»</b><small>2 800 ₽, то есть 700 ₽ за игру</small></span><span class="r"></span></button>
+      </div>
+      <button class="paybtn" type="button" id="paybtn">Оплатить 800 ₽</button>
+      <p class="fine">Прототип: деньги не списываются. Отмена за 24 часа — вернём 100%.</p>
+    </div>
+    <div class="toast" id="toast" role="status"></div>
+  </div>
+</div>
+
+<script>
+(()=>{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const chat=$('#chat');
+let FAST=false, token=0, plat='MAX';
+const st={sport:'football',metro:'Таганская',level:'средний',game:null,payWith:'СБП'};
+const GAMES={
+ football:[
+  {id:'f1',d:'Чт',t:'21:00',p:'Манеж у м. Таганская',a:'Таганская ул., 31',m:'Таганская',f:'6 на 6',l:'средний',left:3,tot:12,host:'Марат'},
+  {id:'f2',d:'Пт',t:'19:30',p:'Манеж у м. Сокольники',a:'Сокольнический вал, 1',m:'Сокольники',f:'7 на 7',l:'новички',left:6,tot:14,host:'Олег'},
+  {id:'f3',d:'Сб',t:'11:00',p:'Манеж у м. Бауманская',a:'ул. Бауманская, 7',m:'Бауманская',f:'8 на 8',l:'продвинутый',left:1,tot:16,host:'Олег'}],
+ volley:[
+  {id:'v1',d:'Ср',t:'20:00',p:'Спортзал у м. Бауманская',a:'ул. Бауманская, 7',m:'Бауманская',f:'6 на 6',l:'новички',left:2,tot:12,host:'Илья'},
+  {id:'v2',d:'Сб',t:'13:00',p:'Зал у м. Таганская',a:'Таганская ул., 31',m:'Таганская',f:'6 на 6',l:'средний',left:4,tot:12,host:'Илья'},
+  {id:'v3',d:'Пт',t:'21:30',p:'Зал у м. Сокольники',a:'Сокольнический вал, 1',m:'Сокольники',f:'6 на 6',l:'продвинутый',left:1,tot:12,host:'Аня'}]
+};
+const SPORT={football:'Футбол',volley:'Волейбол'};
+const DAYFULL={'Ср':'среду','Чт':'четверг','Пт':'пятницу','Сб':'субботу'};
+const DAYDAT={'Ср':'среде','Чт':'четвергу','Пт':'пятнице','Сб':'субботе'};
+let clock=18*60+42;
+const tm=()=>{const h=Math.floor(clock/60)%24,m=clock%60;clock+=1;return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')};
+const wait=ms=>new Promise(r=>setTimeout(r,FAST||RM?0:ms));
+const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+function scroll(){requestAnimationFrame(()=>{chat.scrollTop=chat.scrollHeight})}
+function el(html){const t=document.createElement('template');t.innerHTML=html.trim();return t.content.firstElementChild}
+function add(node){chat.appendChild(node);scroll();return node}
+function me(text){$$('.kb button').forEach(b=>b.disabled=true);add(el(`<div class="msg me">${esc(text)}<time>${tm()}</time></div>`))}
+async function bot(html,delay=650){
+  const my=token;
+  if(!FAST&&!RM){const ty=add(el('<div class="typing" aria-label="Бот печатает"><i></i><i></i><i></i></div>'));await wait(delay);ty.remove()}
+  if(my!==token) throw 'stale';
+  return add(el(`<div class="msg bot">${html}<time>${tm()}</time></div>`));
+}
+function kb(btns,cls=''){
+  const k=el(`<div class="kb ${cls}"></div>`);
+  btns.forEach(([label,fn,opt={}])=>{
+    const b=el(`<button type="button" class="${opt.pri?'pri':''} ${opt.wide?'wide':''}">${label}</button>`);
+    b.addEventListener('click',()=>{if(b.disabled)return;lock(k,b);Promise.resolve(fn(label)).catch(()=>{})});
+    k.appendChild(b);
+  });
+  return add(k);
+}
+function lock(k,picked){k.querySelectorAll('button').forEach(b=>{b.disabled=true;if(b===picked)b.classList.add('picked')})}
+function lockAll(){$$('.kb button,.skip').forEach(b=>b.disabled=true);nextSkip=null}
+function day(text){add(el(`<div class="day">${text}</div>`))}
+let nextSkip=null;
+function skip(text,fn){nextSkip={text,fn};chat.querySelectorAll('.skip:not(:disabled)').forEach(x=>x.remove());const b=add(el(`<button type="button" class="skip">${text}</button>`));b.addEventListener('click',()=>{if(b.disabled)return;b.disabled=true;nextSkip=null;Promise.resolve(fn()).catch(()=>{})});return b}
+function reskip(){if(nextSkip)skip(nextSkip.text,nextSkip.fn)}
+function toast(t){const x=$('#toast');x.textContent=t;x.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>x.classList.remove('on'),1800)}
+function seats(g,mine){let h='';const taken=g.tot-g.left;for(let i=0;i<g.tot;i++)h+=`<i class="${i<taken?'':(mine&&i===taken?'me':'f')}"></i>`;return `<div class="seats" aria-label="Занято ${taken} из ${g.tot}">${h}</div>`}
+function card(g,{detail=false,mine=false}={}){
+  const left=mine?g.left-1:g.left;
+  const word=n=>n%10===1&&n%100!==11?'место':(n%10>=2&&n%10<=4&&(n%100<10||n%100>=20)?'места':'мест');
+  return add(el(`<div class="gcard"><div class="band"><span>${g.d} · ${g.t}</span><span class="left">${left>0?left+' '+word(left):'мест больше нет'}</span></div>
+  <div class="in"><b>${SPORT[st.sport]} ${g.f}</b><small>${g.p}${detail?', '+g.a:''}</small>
+  <div class="tags"><span class="tag ${g.l===st.level?'hot':''}">${g.l===st.level?'твой уровень · ':''}${g.l}</span><span class="tag">ведущий ${g.host}</span>${g.l==='новички'?'<span class="tag">можно одному</span>':''}</div>
+  ${seats(g,mine)}
+  <div class="foot"><span>${detail?'Отмена за 24 часа — вернём 100%':'Площадка, ведущий, мяч'}</span><b>800 ₽</b></div></div></div>`));
+}
+
+/* ---------- сценарий ---------- */
+async function begin(){
+  $('#hello').classList.add('off');
+  me('/start');
+  await bot('Привет! Я бот <b>«Ты не один»</b>. Найду любительскую игру в Москве, запишу и напомню о ней.\n\nСвоя команда не нужна: ведущий сам делит всех на составы.',800);
+  await askSport();
+}
+async function askSport(){
+  await bot('Во что хочешь сыграть?');
+  kb([['Футбол',v=>pickSport('football',v)],['Волейбол',v=>pickSport('volley',v)]]);
+}
+async function pickSport(s,label){st.sport=s;me(label);await askMetro()}
+async function askMetro(){
+  await bot('Где удобнее играть? Выбери ближайшее метро.');
+  kb([['Таганская',pickMetro],['Бауманская',pickMetro],['Сокольники',pickMetro],['Не важно',pickMetro]]);
+}
+async function pickMetro(v){st.metro=v==='Не важно'?null:v;me(v);await askLevel()}
+async function askLevel(){
+  await bot('Какой у тебя уровень? Если не уверен, подскажу.');
+  kb([['Новичок',()=>pickLevel('новички','Новичок')],['Средний',()=>pickLevel('средний','Средний')],['Продвинутый',()=>pickLevel('продвинутый','Продвинутый')],['Не знаю, подскажи',quiz]]);
+}
+async function pickLevel(l,label){st.level=l;me(label);await showGames()}
+async function quiz(){
+  me('Не знаю, подскажи');
+  await bot('Два вопроса. Как часто ты играл за последний год?');
+  kb([['Почти не играл',q2],['Раз в месяц',q2],['Каждую неделю',q2]],'one');
+}
+async function q2(v){
+  st.q1=v;me(v);
+  await bot('А в команде когда-нибудь играл?');
+  kb([['Нет',q3],['Во дворе или в школе',q3],['В секции',q3]],'one');
+}
+async function q3(v){
+  me(v);
+  st.level=(st.q1==='Почти не играл'||v==='Нет')?'новички':(st.q1==='Каждую неделю'&&v==='В секции')?'продвинутый':'средний';
+  await bot(`Тебе подойдут игры уровня <b>«${st.level}»</b>. Там никто не ждёт от тебя голов, а ведущий подскажет, куда встать.`);
+  await showGames();
+}
+function sorted(){
+  const list=[...GAMES[st.sport]];
+  const score=g=>(g.l===st.level?2:0)+(st.metro&&g.m===st.metro?1:0);
+  return list.sort((a,b)=>score(b)-score(a));
+}
+async function showGames(){
+  await bot(`Нашёл ${GAMES[st.sport].length} игры на этой неделе${st.metro?', ближе к м. '+st.metro:''}. Сначала — твой уровень:`,900);
+  for(const g of sorted()){
+    if(!FAST) await wait(250);
+    card(g);
+    kb([['Записаться · 800 ₽',()=>enroll(g),{pri:true}],['Состав и детали',()=>details(g)]]);
+  }
+}
+async function details(g){
+  me('Состав и детали');
+  await bot(`<b>${SPORT[st.sport]} ${g.f}</b>, ${g.d.toLowerCase()} ${g.t}\n${g.p}, ${g.a}\n\nВедущий ${g.host} встретит у входа и поделит на составы. Мяч и манишки есть. Раздевалка и душ на месте.\n\nСейчас записались ${g.tot-g.left} из ${g.tot}.`);
+  card(g,{detail:true});
+  kb([['Записаться · 800 ₽',()=>enroll(g),{pri:true}],['Другие игры',async()=>{me('Другие игры');await showGames()}]]);
+}
+async function enroll(g){
+  st.game=g;lockAll();me('Записаться');
+  await bot('Отлично! Оплата на сайте: СБП, карта или абонемент «Играю 4». Место закрепим сразу после оплаты.\n\nОтменить можно за 24 часа до игры — вернём 100%.');
+  kb([['Оплатить 800 ₽',()=>openPay(),{pri:true,wide:true}]],'one');
+}
+function openPay(){
+  const g=st.game;
+  $('#pay-sub').textContent=`${SPORT[st.sport]} ${g.f} · ${g.d.toLowerCase()} ${g.t} · ${g.p}`;
+  $('#veil').classList.add('on');$('#sheet').classList.add('on');
+  setTimeout(()=>$('#paybtn').focus(),300);
+}
+function closePay(){$('#veil').classList.remove('on');$('#sheet').classList.remove('on')}
+$$('.pm').forEach(b=>b.addEventListener('click',()=>{
+  $$('.pm').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));
+  st.payWith=b.querySelector('b').textContent;
+  $('#paybtn').textContent=st.payWith.startsWith('Абонемент')?'Оплатить 2 800 ₽':'Оплатить 800 ₽';
+}));
+$('#veil').addEventListener('click',closePay);
+$('#paybtn').addEventListener('click',async()=>{try{
+  const b=$('#paybtn');if(b.dataset.busy)return;b.dataset.busy=1;const label=b.textContent;
+  b.innerHTML='<span class="spin" aria-label="Оплачиваем"></span>';
+  await new Promise(r=>setTimeout(r,FAST||RM?0:1200));
+  closePay();b.textContent=label;delete b.dataset.busy;
+  await paid();}catch(e){}
+});
+async function paid(){
+  const g=st.game;
+  const pass=st.payWith.startsWith('Абонемент');
+  await bot(`<span class="ok"><i><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m2.5 6.2 2.3 2.3 4.7-5"/></svg></i>Ты в составе!</span>\n${SPORT[st.sport]} ${g.f} · ${g.d.toLowerCase()} ${g.t}\n${g.p}\n\n${pass?'Абонемент «Играю 4»: осталось 3 игры.':'Оплачено 800 ₽.'} Ведущий ${g.host} встретит у входа. Напомню за 3 часа.`,700);
+  card(g,{mine:true});
+  kb([['Добавить в календарь',async()=>{me('Добавить в календарь');await bot('Добавил. Если планы поменяются, отмени игру прямо здесь.');reskip()}],
+      ['Позвать друга',async()=>{me('Позвать друга');await bot('Отправь другу промокод <b>DRUG-7F2K</b>: у него −200 ₽ на первую игру, а у тебя −200 ₽ на следующую.');const k=kb([['Поделиться',()=>{toast('Промокод скопирован');k.querySelector('button').disabled=false}]],'one');reskip()}],
+      ]);
+  skip(`Перемотать к ${DAYDAT[g.d]||'дню игры'}, ${hm(g,-3)}`,remind);
+}
+function hm(g,shift){const [h,m]=g.t.split(':').map(Number);return String((h+shift+24)%24).padStart(2,'0')+':'+String(m).padStart(2,'0')}
+async function remind(){
+  const g=st.game;lockAll();
+  const [h,m]=hm(g,-3).split(':').map(Number);clock=h*60+m;
+  day(`${g.d==='Сб'?'Суббота':g.d==='Пт'?'Пятница':g.d==='Ср'?'Среда':'Четверг'}`);
+  await bot(`<b>Игра через 3 часа</b>\n${SPORT[st.sport]} ${g.f}, ${g.t}\n${g.p}, ${g.a}\n\nВозьми форму, сменку и воду. Придёшь?`,700);
+  kb([['Буду',async()=>{me('Буду');await bot(`Ждём! ${g.host} встретит у входа за 10 минут до начала. Если задерживаешься — нажми кнопку, я предупрежу ведущего.`);kb([['Опаздываю на 10 минут',async()=>{me('Опаздываю на 10 минут');await bot('Предупредил ведущего. Тебя подождут.');reskip()}]],'one');skip('Перемотать на утро после игры',after)},{pri:true}],
+      ['Не смогу',async()=>{me('Не смогу');await bot('До игры меньше 24 часов, поэтому возврат за отмену уже не положен. Но место можно передать: его заберут из листа ожидания, и тогда вернём 800 ₽.');kb([['Передать место',async()=>{me('Передать место');await bot('Место забрал игрок из листа ожидания. 800 ₽ вернутся на карту в течение 3 дней. Найти игру на другой день?');kb([['Да, покажи игры',async()=>{me('Да, покажи игры');await showGames()}]],'one')}]],'one')}]]);
+}
+async function after(){
+  const g=st.game;lockAll();clock=10*60+5;
+  day('Утро после игры');
+  await bot('Как прошла игра?',700);
+  kb([['Огонь',rate],['Нормально',rate],['Не моё',rate]]);
+}
+async function rate(v){
+  me(v);
+  if(v==='Не моё'){await bot('Жаль. Что не понравилось? Передам организатору, а тебе подберу другую игру или другой уровень.');kb([['Подобрать другую игру',async()=>{me('Подобрать другую игру');await askLevel()}]],'one');return}
+  const g=st.game;
+  await bot(`Рады, что зашло! Та же компания играет в ${DAYFULL[g.d]||'четверг'} в ${g.t}. Записать тебя?\n\nС абонементом «Играю 4» выходит 700 ₽ за игру.`);
+  kb([['Записаться · 800 ₽',async()=>{me('Записаться');await bot('Записал в лист на следующую неделю. Оплата и подтверждение — как в прошлый раз. На этом демо заканчивается.');endDemo()},{pri:true}],
+      ['Абонемент «Играю 4»',async()=>{me('Абонемент «Играю 4»');await bot('Абонемент на 4 игры — 2 800 ₽, действует 60 дней. Подключить можно при следующей оплате. На этом демо заканчивается.');endDemo()}]]);
+}
+function endDemo(){skip('Пройти заново',()=>reset())}
+
+/* ---------- команды и ввод ---------- */
+async function command(c){
+  closeCmds();
+  if(c==='/start'){reset(true);return}
+  me(c);
+  if(c==='/games'){await showGames()}
+  else if(c==='/my'){
+    if(st.game&&chat.querySelector('.ok')){await bot('Твои игры:');card(st.game,{mine:true})}
+    else{await bot('Пока нет записей. Подобрать игру?');kb([['Подобрать игру',async()=>{me('Подобрать игру');await askSport()}]],'one')}
+  }
+  else if(c==='/help'){await bot('Как это работает:\n1. Выбираешь игру по спорту, метро и уровню.\n2. Оплачиваешь на сайте — место закреплено.\n3. Я напоминаю за 3 часа, ведущий встречает и делит на составы.\n\nОтмена за 24 часа — вернём 100%.')}
+}
+function closeCmds(){$('#cmds').classList.remove('on');$('#menu').setAttribute('aria-expanded','false')}
+$('#menu').addEventListener('click',()=>{const on=!$('#cmds').classList.contains('on');$('#cmds').classList.toggle('on',on);$('#menu').setAttribute('aria-expanded',on)});
+$$('#cmds button').forEach(b=>b.addEventListener('click',()=>{if($('#hello').classList.contains('off')||b.dataset.cmd==='/start')command(b.dataset.cmd).catch(()=>{});else{closeCmds();begin().catch(()=>{})}}));
+$('#form').addEventListener('submit',async e=>{
+  e.preventDefault();const v=$('#inp').value.trim();if(!v)return;$('#inp').value='';
+  $('#hello').classList.add('off');
+  if(v.startsWith('/')){command(v.split(' ')[0]).catch(()=>{});return}
+  me(v);try{await bot('Я пока понимаю кнопки и команды. Нажми «Меню», чтобы их увидеть, или выбери вариант выше.');reskip()}catch(e){}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeCmds();closePay()}});
+
+/* ---------- сброс и переходы ---------- */
+function reset(autostart){
+  token++;FAST=false;closePay();closeCmds();chat.innerHTML='';clock=18*60+42;
+  Object.assign(st,{sport:'football',metro:'Таганская',level:'средний',game:null,payWith:'СБП'});
+  $$('.pm').forEach((x,i)=>x.setAttribute('aria-pressed',i===0?'true':'false'));$('#paybtn').textContent='Оплатить 800 ₽';
+  $('#hello').classList.toggle('off',!!autostart);
+  setJump('start');
+  if(autostart) begin().catch(()=>{});
+}
+function setJump(k){$$('.jump button').forEach(b=>b.setAttribute('aria-current',b.dataset.jump===k?'true':'false'))}
+function clickLast(label){const bs=[...chat.querySelectorAll('.kb button:not(:disabled)')].filter(b=>b.textContent===label);const b=bs[bs.length-1];if(b)b.click();}
+async function jump(k){
+  reset(false);setJump(k);if(k==='start')return;
+  const my=token;FAST=true;
+  try{
+    $('#hello').classList.add('off');
+    await begin();
+    await pickSport('football','Футбол');
+    await pickMetro('Таганская');
+    if(k==='level'){FAST=false;await quiz();return}
+    await pickLevel('средний','Средний');
+    if(k==='games'){FAST=false;scroll();return}
+    st.game=GAMES.football[0];
+    await enroll(st.game);
+    if(k==='pay'){FAST=false;openPay();return}
+    await paid();
+    await remind();
+    if(k==='remind'){FAST=false;scroll();return}
+    me('Буду');await bot(`Ждём! Марат встретит у входа за 10 минут до начала.`);
+    await after();
+    FAST=false;scroll();
+  }catch(e){}finally{if(my===token)FAST=false}
+}
+$('#start').addEventListener('click',()=>begin().catch(()=>{}));
+$('#restart').addEventListener('click',()=>reset(false));
+$$('.jump button').forEach(b=>b.addEventListener('click',()=>jump(b.dataset.jump)));
+$$('.plat button').forEach(b=>b.addEventListener('click',()=>{
+  plat=b.dataset.plat;$$('.plat button').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));
+  $('#sub').textContent='бот в '+plat;
+}));
+const q=new URLSearchParams(location.search).get('step');if(q&&['level','games','pay','remind','after'].includes(q))jump(q);
+})();
+</script>
+</body>
+</html>
